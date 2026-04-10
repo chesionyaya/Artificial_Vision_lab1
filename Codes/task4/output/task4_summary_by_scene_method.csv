@@ -1,0 +1,7 @@
+SceneType,Method,GroupCount,mean_NumMatches,mean_RuntimeSec
+global_textured,LightGlue,1,282,7.16
+global_textured,LoFTR,1,576,0.24
+motion_blur,LightGlue,1,203,7.32
+motion_blur,LoFTR,1,412,0.3
+textureless,LightGlue,1,781,9
+textureless,LoFTR,1,2250,0.32

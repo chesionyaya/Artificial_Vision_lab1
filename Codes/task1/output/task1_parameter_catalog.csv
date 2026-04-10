@@ -1,0 +1,12 @@
+Method,Parameter,TestedValues
+FAST,MinContrast,0.06 | 0.1
+SIFT,ContrastThreshold,0.004 | 0.012
+SIFT,EdgeThreshold,8 | 14
+SURF,MetricThreshold,200 | 500
+SURF,NumScaleLevels,4 | 7
+KAZE,Threshold,0.0005 | 0.0012
+BRISK,MinContrast,0.06 | 0.1
+ORB,ScaleFactor,1.1 | 1.3
+HARRIS,MinQuality,0.007 | 0.015
+MSER,ThresholdDelta,1 | 3
+MSER,RegionAreaRange,[40 6000] | [70 10000]

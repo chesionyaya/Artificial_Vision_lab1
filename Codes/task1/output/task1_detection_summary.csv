@@ -1,0 +1,9 @@
+Method,SelectedParams,NumFeatures,TimeSec
+FAST,"MinContrast=0.08, MinQuality=0.01",1404,0.0276060416666667
+SIFT,"ContrastThreshold=0.008, EdgeThreshold=12, NumLayersInOctave=4, Sigma=1.2",496,0.0167044166666667
+SURF,"MetricThreshold=300, NumOctaves=4, NumScaleLevels=6",341,0.0129659583333333
+KAZE,"Threshold=8e-4, NumOctaves=4, NumScaleLevels=4, Diffusion=region",149,0.02564125
+BRISK,"MinContrast=0.08, MinQuality=0.01",1922,0.0592550833333333
+ORB,"ScaleFactor=1.2, NumLevels=8",1817,0.0142246666666667
+HARRIS,"MinQuality=0.01, FilterSize=5",395,0.0263817083333333
+MSER,"ThresholdDelta=2, RegionAreaRange=[50 8000], MaxAreaVariation=0.25",59,0.0676444583333333

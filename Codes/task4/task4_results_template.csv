@@ -1,0 +1,7 @@
+PairID,SceneType,Method,ImageA,ImageB,NumMatches,RuntimeSec,DistributionComment,QualityComment
+1,global_textured,LoFTR,pair1_textured_a.jpg,pair1_textured_b.jpg,576,0.24,,
+1,global_textured,LightGlue,pair1_textured_a.jpg,pair1_textured_b.jpg,282,7.16,,
+2,textureless,LoFTR,pair2_textureless_a.jpg,pair2_textureless_b.jpg,2250,0.32,,
+2,textureless,LightGlue,pair2_textureless_a.jpg,pair2_textureless_b.jpg,781,9,,
+3,motion_blur,LoFTR,pair3_motionblur_a.jpg,pair3_motionblur_b.jpg,412,0.3,,
+3,motion_blur,LightGlue,pair3_motionblur_a.jpg,pair3_motionblur_b.jpg,203,7.32,,

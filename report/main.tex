@@ -1,0 +1,382 @@
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{arydshln}
+\usepackage[margin=1in]{geometry}
+\usepackage{float}
+\usepackage{hyperref}
+
+\title{Laboratory \#1 Report}
+\author{Authors}
+\date{April 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+This report presents the mandatory (M) parts of Lab 1 on local feature pipelines and data-driven matching. The implementation and outputs are taken from the project folder and are organized in four tasks:
+\begin{itemize}
+    \item Task 1: feature detector comparison and parameter sweep.
+    \item Task 2: SIFT matching with RANSAC homography on multiple benchmark subsets.
+    \item Task 3: descriptor robustness comparison under scale and rotation changes.
+    \item Task 4: data-driven matching with LoFTR and LightGlue on three custom scene types.
+\end{itemize}
+Optional (O) items were not included, following the assignment scope chosen for submission.
+
+\section{Methods}
+\subsection{Task 1: Feature Detection Algorithms}
+Eight detectors were evaluated: FAST, SIFT, SURF, KAZE, BRISK, ORB, Harris, and MSER. Two scripts were used:
+\begin{itemize}
+    \item \texttt{detection\_cmp.m}: baseline detector comparison with one selected parameter set per method.
+    \item \texttt{task1\_param\_sweep.m}: controlled parameter sweep (two values per parameter) and metric logging.
+\end{itemize}
+For each run, three metrics were recorded: number of detected features, runtime, and grid occupancy (spatial coverage proxy).
+
+\subsection{Task 2: SIFT + RANSAC Homography}
+For each subset (\texttt{bikes}, \texttt{boat}, \texttt{graf}, \texttt{leuven}) and image pair (1\(\rightarrow\)2 to 1\(\rightarrow\)6), SIFT correspondences were extracted and a homography was estimated using RANSAC. The outputs include number of matches, number of inliers, GT corner reprojection error (px), and runtime.
+Additionally, the mandatory real-application part (Section 1.2.1 in the PDF) was completed by filling the missing code in \texttt{Mosaic\_SIFT/main.m} to compute SIFT matches and estimate the homography for image mosaicing.
+
+\subsection{Task 3: Descriptor Comparison Under Transformations}
+Seven transformed cases were generated for each of three scales (1.2, 1.6, 2.0) and seven rotations ($-60^\circ$ to $60^\circ$), resulting in 21 cases per method. Eight methods were compared using the same metrics as Task 2 (raw matches, inlier matches, runtime, status).
+
+\subsection{Task 4: Data-driven Matching (LoFTR and LightGlue)}
+Three custom horizontal image pairs were selected to represent:
+\begin{itemize}
+    \item global textured scene,
+    \item textureless scene,
+    \item motion blur scene.
+\end{itemize}
+For each pair, both LoFTR and LightGlue demos were run in Colab and the number of matches and runtime were recorded.
+
+\section{Experiments}
+\subsection{Task 1 Results}
+Table~\ref{tab:task1baseline} reports baseline detector behavior. BRISK and ORB produced the most keypoints, while SURF was among the fastest. MSER produced the fewest points in this image.
+
+\begin{table}[H]
+\centering
+\caption{Task 1 baseline detector comparison (from \texttt{task1\_detection\_summary.csv}).}
+\label{tab:task1baseline}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{l l r r}
+\toprule
+Method & Selected parameters & NumFeatures & TimeSec \\
+\midrule
+FAST & MinContrast=0.08, MinQuality=0.01 & 1404 & 0.0276 \\
+SIFT & ContrastThreshold=0.008, EdgeThreshold=12, NumLayersInOctave=4, Sigma=1.2 & 496 & 0.0167 \\
+SURF & MetricThreshold=300, NumOctaves=4, NumScaleLevels=6 & 341 & 0.0130 \\
+KAZE & Threshold=8e-4, NumOctaves=4, NumScaleLevels=4, Diffusion=region & 149 & 0.0256 \\
+BRISK & MinContrast=0.08, MinQuality=0.01 & 1922 & 0.0593 \\
+ORB & ScaleFactor=1.2, NumLevels=8 & 1817 & 0.0142 \\
+HARRIS & MinQuality=0.01, FilterSize=5 & 395 & 0.0264 \\
+MSER & ThresholdDelta=2, RegionAreaRange=[50 8000], MaxAreaVariation=0.25 & 59 & 0.0676 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{Figures/task1_feature_detectors_grid.png}
+\caption{Task 1 detector visualization grid (baseline selected parameters).}
+\label{fig:task1grid}
+\end{figure}
+
+Table~\ref{tab:task1sweep} lists the parameter names, tested values, and corresponding outputs. Lower detection thresholds generally increased keypoint count and grid occupancy but could increase runtime.
+
+\begin{table}[H]
+\centering
+\caption{Task 1 parameter sweeps (each row compares two tested values).}
+\label{tab:task1sweep}
+\scriptsize
+\begin{tabular}{l l l l}
+\toprule
+Method & Parameter & Value 1 \(\rightarrow\) (N, t, occ) & Value 2 \(\rightarrow\) (N, t, occ) \\
+\midrule
+FAST & MinContrast & 0.06 \(\rightarrow\) (1831, 0.0288, 0.969) & 0.10 \(\rightarrow\) (989, 0.0036, 0.891) \\
+SIFT & ContrastThreshold & 0.004 \(\rightarrow\) (725, 0.0181, 1.000) & 0.012 \(\rightarrow\) (342, 0.0084, 0.813) \\
+SIFT & EdgeThreshold & 8 \(\rightarrow\) (481, 0.0095, 0.938) & 14 \(\rightarrow\) (501, 0.0106, 0.938) \\
+SURF & MetricThreshold & 200 \(\rightarrow\) (429, 0.0152, 0.891) & 500 \(\rightarrow\) (237, 0.0078, 0.828) \\
+SURF & NumScaleLevels & 4 \(\rightarrow\) (259, 0.0069, 0.859) & 7 \(\rightarrow\) (378, 0.0061, 0.859) \\
+KAZE & Threshold & 0.0005 \(\rightarrow\) (249, 0.0269, 0.672) & 0.0012 \(\rightarrow\) (77, 0.0180, 0.359) \\
+BRISK & MinContrast & 0.06 \(\rightarrow\) (2559, 0.0696, 0.969) & 0.10 \(\rightarrow\) (1322, 0.0517, 0.891) \\
+ORB & ScaleFactor & 1.1 \(\rightarrow\) (2283, 0.0173, 0.547) & 1.3 \(\rightarrow\) (1575, 0.0074, 0.563) \\
+HARRIS & MinQuality & 0.007 \(\rightarrow\) (429, 0.0369, 0.859) & 0.015 \(\rightarrow\) (348, 0.0132, 0.797) \\
+MSER & ThresholdDelta & 1 \(\rightarrow\) (211, 0.0845, 0.672) & 3 \(\rightarrow\) (33, 0.0110, 0.141) \\
+MSER & RegionAreaRange & [40,6000] \(\rightarrow\) (72, 0.0103, 0.281) & [70,10000] \(\rightarrow\) (50, 0.0071, 0.172) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Task 2 Results}
+All 20 benchmark pairs were processed successfully with backend \texttt{matlab\_sift\_fallback}. Table~\ref{tab:task2summary} summarizes the subset-level means.
+
+\begin{table}[H]
+\centering
+\caption{Task 2 summary by subset (from \texttt{task2\_summary.csv}).}
+\label{tab:task2summary}
+\begin{tabular}{l r r r r}
+\toprule
+Subset & Mean GTError (px) & Mean Runtime (s) & Mean Inliers & GroupCount \\
+\midrule
+bikes  & 0.4564 & 0.346 & 212.2 & 5 \\
+boat   & 39.0987 & 0.444 & 327.0 & 5 \\
+graf   & 233.6528 & 0.388 & 102.4 & 5 \\
+leuven & 0.1391 & 0.226 & 346.4 & 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent
+Key observations:
+\begin{itemize}
+    \item Best pair-level result: \texttt{leuven 1\(\rightarrow\)3}, GT error $\approx 0.0668$ px.
+    \item Worst pair-level result: \texttt{graf 1\(\rightarrow\)6}, GT error $\approx 802.48$ px, with very few inliers.
+    \item The sequence difficulty clearly increases for stronger viewpoint/appearance changes (notably \texttt{graf} and \texttt{boat} at 1\(\rightarrow\)6).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task2/bikes_1_to_2.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task2/leuven_1_to_2.png} \\
+\includegraphics[width=0.47\linewidth]{Figures/task2/boat_1_to_2.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task2/graf_1_to_2.png}
+\end{tabular}
+\caption{Task 2 qualitative examples for pair 1\(\rightarrow\)2 across subsets.}
+\label{fig:task2easy}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task2/boat_1_to_6.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task2/graf_1_to_6.png}
+\end{tabular}
+\caption{Task 2 hard cases (1\(\rightarrow\)6) where homography quality degrades substantially.}
+\label{fig:task2hard}
+\end{figure}
+
+\subsubsection*{Task 2.1 Real Application: Mosaic\_SIFT (Mandatory)}
+The two missing blocks in \texttt{Mosaic\_SIFT/main.m} were completed using the same pipeline from this lab: SIFT matching followed by RANSAC homography estimation. Running the script produces the warped image and final mosaic in MATLAB figures (notably Figure 10), satisfying the mandatory implementation requirement of Section 1.2.1.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{Figures/task2/mosaic_result.png}
+\caption{Task 2.1 mosaic output generated by \texttt{Mosaic\_SIFT/main.m}.}
+\label{fig:task2mosaic}
+\end{figure}
+
+\subsection{Task 3 Results}
+A total of 168 runs were executed (8 methods \(\times\) 21 transformation cases). Table~\ref{tab:task3summary} reports method-level averages.
+
+\begin{table}[H]
+\centering
+\caption{Task 3 summary by method (from \texttt{task3\_summary\_by\_method.csv}).}
+\label{tab:task3summary}
+\begin{tabular}{l r r r}
+\toprule
+Method & Mean Inlier Matches & Mean Time (s) & OK Cases / 21 \\
+\midrule
+ORB   & 290.86 & 0.0532 & 21 \\
+SIFT  & 156.43 & 0.0767 & 21 \\
+KAZE  & 116.76 & 0.1055 & 21 \\
+SURF  & 18.05  & 0.0259 & 21 \\
+BRISK & 7.33   & 0.1042 & 16 \\
+MSER  & 2.00   & 0.0467 & 7 \\
+HARRIS& 1.57   & 0.0473 & 2 \\
+FAST  & 0.81   & 0.0248 & 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent
+Interpretation: ORB achieved the highest average inlier count in this setup, SIFT and KAZE were robust across all transformation cases, and FAST/HARRIS/MSER often failed with \texttt{few\_raw\_matches} in challenging rotations/scales.
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task3_inlier_heatmap.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task3_time_heatmap.png}
+\end{tabular}
+\caption{Task 3 heatmaps: inlier performance (left) and runtime (right).}
+\label{fig:task3heatmap}
+\end{figure}
+
+\subsection{Task 4 Results}
+Table~\ref{tab:task4pairwise} compares LoFTR and LightGlue for the three required scene types.
+
+\begin{table}[H]
+\centering
+\caption{Task 4 per-scene comparison (from \texttt{task4\_results\_template.csv}).}
+\label{tab:task4pairwise}
+\begin{tabular}{l r r r r r}
+\toprule
+SceneType & LoFTR Matches & LoFTR Time (s) & LightGlue Matches & LightGlue Time (s) & Match Ratio (L/G) \\
+\midrule
+global\_textured & 576  & 0.24 & 282 & 7.16 & 2.04 \\
+textureless      & 2250 & 0.32 & 781 & 9.00 & 2.88 \\
+motion\_blur     & 412  & 0.30 & 203 & 7.32 & 2.03 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Task 4 method-level averages (from \texttt{task4\_summary\_by\_method.csv}).}
+\label{tab:task4mean}
+\begin{tabular}{l r r}
+\toprule
+Method & Mean NumMatches & Mean Runtime (s) \\
+\midrule
+LoFTR & 1079.33 & 0.2867 \\
+LightGlue & 422.00 & 7.8267 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent
+Qualitative scene-wise comments:
+\begin{itemize}
+    \item Global textured: both methods provide visually plausible correspondences; LoFTR yields denser matches.
+    \item Textureless: LoFTR still finds many correspondences, while LightGlue has lower density.
+    \item Motion blur: both methods degrade, but LoFTR keeps a larger set of matches.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task4/LoFTR_pair1.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task4/lightglue_pair1.png} \\
+\includegraphics[width=0.47\linewidth]{Figures/task4/LoFTR_pair2.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task4/lightglue_pair2.png} \\
+\includegraphics[width=0.47\linewidth]{Figures/task4/LoFTR_pair3.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task4/lightglue_pair3.png}
+\end{tabular}
+\caption{Task 4 qualitative comparison. Left column: LoFTR, right column: LightGlue. Top-to-bottom: global textured, textureless, motion blur.}
+\label{fig:task4qual}
+\end{figure}
+
+\section{Conclusion}
+This report completed all mandatory tasks (Task 1 to Task 4) using the generated outputs in the project. Main conclusions are:
+\begin{itemize}
+    \item Task 1: detector behavior is highly parameter-sensitive; lowering thresholds increases feature density but can increase runtime.
+    \item Task 2: SIFT+RANSAC works reliably on easier subsets (bikes/leuven) but fails for very large viewpoint changes (notably graf 1\(\rightarrow\)6).
+    \item Task 3: ORB and SIFT provided the strongest robust matching in this experiment; FAST/HARRIS/MSER were less stable.
+    \item Task 4: in this setup, LoFTR produced more matches and lower measured runtime than LightGlue across all three scene categories.
+\end{itemize}
+
+\appendix
+\section{Task 1 Parameter Sweep Visualizations}
+All parameter-sweep visualizations are included below (two tested values for each parameter group).
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/FAST_MinContrast_0_06.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/FAST_MinContrast_0_1.png}
+\end{tabular}
+\caption{FAST: MinContrast = 0.06 vs 0.10.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/SIFT_ContrastThreshold_0_004.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/SIFT_ContrastThreshold_0_012.png}
+\end{tabular}
+\caption{SIFT: ContrastThreshold = 0.004 vs 0.012.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/SIFT_EdgeThreshold_8.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/SIFT_EdgeThreshold_14.png}
+\end{tabular}
+\caption{SIFT: EdgeThreshold = 8 vs 14.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/SURF_MetricThreshold_200.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/SURF_MetricThreshold_500.png}
+\end{tabular}
+\caption{SURF: MetricThreshold = 200 vs 500.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/SURF_NumScaleLevels_4.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/SURF_NumScaleLevels_7.png}
+\end{tabular}
+\caption{SURF: NumScaleLevels = 4 vs 7.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/KAZE_Threshold_0_0005.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/KAZE_Threshold_0_0012.png}
+\end{tabular}
+\caption{KAZE: Threshold = 0.0005 vs 0.0012.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/BRISK_MinContrast_0_06.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/BRISK_MinContrast_0_1.png}
+\end{tabular}
+\caption{BRISK: MinContrast = 0.06 vs 0.10.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/ORB_ScaleFactor_1_1.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/ORB_ScaleFactor_1_3.png}
+\end{tabular}
+\caption{ORB: ScaleFactor = 1.1 vs 1.3.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/HARRIS_MinQuality_0_007.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/HARRIS_MinQuality_0_015.png}
+\end{tabular}
+\caption{HARRIS: MinQuality = 0.007 vs 0.015.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/MSER_ThresholdDelta_1.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/MSER_ThresholdDelta_3.png}
+\end{tabular}
+\caption{MSER: ThresholdDelta = 1 vs 3.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{cc}
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/MSER_RegionAreaRange_40_6000.png} &
+\includegraphics[width=0.47\linewidth]{Figures/task1_param_sweep/MSER_RegionAreaRange_70_10000.png}
+\end{tabular}
+\caption{MSER: RegionAreaRange = [40,6000] vs [70,10000].}
+\end{figure}
+
+\section{Additional Mandatory Tables}
+\subsection{Task 2: All Pair-wise Errors}
+\input{tables/task2_all_errors_table.tex}
+
+\subsection{Task 3: Full Per-case Results}
+\input{tables/task3_inlier_matrix_table.tex}
+\input{tables/task3_time_matrix_table.tex}
+
+\end{document}
